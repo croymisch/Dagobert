@@ -1,195 +1,195 @@
-using System;
-using System.Linq;
-using System.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Game.Text.SeStringHandling.Payloads;
 using ECommons.DalamudServices;
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
+using System;
+using System.Linq;
+using System.Text;
 
 namespace Dagobert;
 
 public static class Communicator
 {
-  private static readonly ExcelSheet<Item> ItemSheet = Svc.Data.GetExcelSheet<Item>();
+    private static readonly ExcelSheet<Item> ItemSheet = Svc.Data.GetExcelSheet<Item>();
 
-  public static void PrintPriceUpdate(string itemName, int? oldPrice, int? newPrice, float cutPercentage, bool priceFromUniversalis = false)
-  {
-    if (!Plugin.Configuration.ShowPriceAdjustmentsMessages)
-      return;
-
-    if (oldPrice == null || newPrice == null || oldPrice.Value == newPrice.Value)
-      return;
-
-    var dec = oldPrice.Value > newPrice.Value ? "cut" : "increase";
-    var sourceText = priceFromUniversalis ? " (from Universalis data center)" : string.Empty;
-    var itemPayload = RawItemNameToItemPayload(itemName);
-
-    if (itemPayload != null)
+    public static void PrintPriceUpdate(string itemName, int? oldPrice, int? newPrice, float cutPercentage, bool priceFromUniversalis = false)
     {
-      var seString = new SeStringBuilder()
-          .AddItemLink(itemPayload.ItemId, itemPayload.IsHQ)
-          .AddText($": Pinching from {oldPrice.Value:N0} to {newPrice.Value:N0} gil{sourceText}, a {dec} of {MathF.Abs(MathF.Round(cutPercentage, 2))}%")
-          .Build();
+        if (!Plugin.Configuration.ShowPriceAdjustmentsMessages)
+            return;
 
-      Svc.Chat.Print(seString);
-    }
-    else
-      Svc.Chat.Print($"{itemName}: Pinching from {oldPrice.Value:N0} to {newPrice.Value:N0}{sourceText}, a {dec} of {MathF.Abs(MathF.Round(cutPercentage, 2))}%");
-  }
+        if (oldPrice == null || newPrice == null || oldPrice.Value == newPrice.Value)
+            return;
 
-  public static void PrintUniversalisPriceUpdate(string itemName, int oldPrice, int newPrice)
-  {
-    if (!Plugin.Configuration.ShowPriceAdjustmentsMessages || oldPrice == newPrice)
-      return;
+        var dec = oldPrice.Value > newPrice.Value ? "cut" : "increase";
+        var sourceText = priceFromUniversalis ? " (from Universalis data center)" : string.Empty;
+        var itemPayload = RawItemNameToItemPayload(itemName);
 
-    var itemPayload = RawItemNameToItemPayload(itemName);
-    if (itemPayload != null)
-    {
-      var seString = new SeStringBuilder()
-        .AddItemLink(itemPayload.ItemId, itemPayload.IsHQ)
-        .AddText($": Auto Pinch set price using Universalis from {oldPrice:N0} to {newPrice:N0} gil")
-        .Build();
-      Svc.Chat.Print(seString);
-    }
-    else
-    {
-      Svc.Chat.Print($"{itemName}: Auto Pinch set price using Universalis from {oldPrice:N0} to {newPrice:N0} gil");
-    }
-  }
+        if (itemPayload != null)
+        {
+            var seString = new SeStringBuilder()
+                .AddItemLink(itemPayload.ItemId, itemPayload.IsHQ)
+                .AddText($": Pinching from {oldPrice.Value:N0} to {newPrice.Value:N0} gil{sourceText}, a {dec} of {MathF.Abs(MathF.Round(cutPercentage, 2))}%")
+                .Build();
 
-  private static ItemPayload? RawItemNameToItemPayload(string itemName)
-  {
-    // Parse as SeString
-    var seString = SeString.Parse(Encoding.UTF8.GetBytes(itemName));
-
-    // Find all text payloads
-    var textPayloads = seString.Payloads
-        .OfType<TextPayload>()
-        .ToList();
-
-    if (textPayloads.Count == 0)
-      return null;
-
-    var cleanedName = "";
-    var isHq = false;
-
-    if (textPayloads.Count == 1)
-    {
-      // Single text payload - just trim it
-      cleanedName = textPayloads[0].Text?.Trim();
-    }
-    else if (textPayloads.Count >= 2)
-    {
-      // Skip the first payload (it's always just "%" with ETX)
-      // Concatenate payloads starting from index 1
-      var nameParts = new StringBuilder();
-
-      for (int i = 1; i < textPayloads.Count; i++)
-      {
-        var text = textPayloads[i].Text;
-
-        // First payload after the initial marker has a prefix: ANY_CHAR + ETX (U+0003)
-        if (i == 1 && text?.Length >= 2 && text[1] == '\u0003')
-          text = text[2..];
-
-        nameParts.Append(text);
-      }
-
-      cleanedName = nameParts.ToString();
-
-      // Check and clean HQ symbol at the very end
-      if (cleanedName.Length >= 1 && cleanedName[^1] == '\uE03C')
-      {
-        isHq = true;
-        cleanedName = cleanedName[..^1].TrimEnd();
-      }
-      else
-        cleanedName = cleanedName.TrimEnd();
+            Svc.Chat.Print(seString);
+        }
+        else
+            Svc.Chat.Print($"{itemName}: Pinching from {oldPrice.Value:N0} to {newPrice.Value:N0}{sourceText}, a {dec} of {MathF.Abs(MathF.Round(cutPercentage, 2))}%");
     }
 
-    // Search for the item
-    var item = ItemSheet.FirstOrDefault(i =>
-        i.Name.ToString().Equals(cleanedName, StringComparison.OrdinalIgnoreCase));
-
-    if (item.RowId > 0)
+    public static void PrintUniversalisPriceUpdate(string itemName, int oldPrice, int newPrice)
     {
-      var itemPayloadResult = new ItemPayload(item.RowId, isHq);
-      return itemPayloadResult;
+        if (!Plugin.Configuration.ShowPriceAdjustmentsMessages || oldPrice == newPrice)
+            return;
+
+        var itemPayload = RawItemNameToItemPayload(itemName);
+        if (itemPayload != null)
+        {
+            var seString = new SeStringBuilder()
+              .AddItemLink(itemPayload.ItemId, itemPayload.IsHQ)
+              .AddText($": Auto Pinch set price using Universalis from {oldPrice:N0} to {newPrice:N0} gil")
+              .Build();
+            Svc.Chat.Print(seString);
+        }
+        else
+        {
+            Svc.Chat.Print($"{itemName}: Auto Pinch set price using Universalis from {oldPrice:N0} to {newPrice:N0} gil");
+        }
     }
 
-    return null;
-  }
-
-  public static void PrintAboveMaxCutError(string itemName)
-  {
-    if (!Plugin.Configuration.ShowErrorsInChat)
-      return;
-
-    var itemPayload = RawItemNameToItemPayload(itemName);
-
-    if (itemPayload != null)
+    private static ItemPayload? RawItemNameToItemPayload(string itemName)
     {
-      var seString = new SeStringBuilder()
-          .AddItemLink(itemPayload.ItemId, itemPayload.IsHQ)
-          .AddText($": Item ignored because it would cut the price by more than {Plugin.Configuration.MaxUndercutPercentage}%")
-          .Build();
+        // Parse as SeString
+        var seString = SeString.Parse(Encoding.UTF8.GetBytes(itemName));
 
-      Svc.Chat.PrintError(seString);
+        // Find all text payloads
+        var textPayloads = seString.Payloads
+            .OfType<TextPayload>()
+            .ToList();
+
+        if (textPayloads.Count == 0)
+            return null;
+
+        var cleanedName = "";
+        var isHq = false;
+
+        if (textPayloads.Count == 1)
+        {
+            // Single text payload - just trim it
+            cleanedName = textPayloads[0].Text?.Trim();
+        }
+        else if (textPayloads.Count >= 2)
+        {
+            // Skip the first payload (it's always just "%" with ETX)
+            // Concatenate payloads starting from index 1
+            var nameParts = new StringBuilder();
+
+            for (int i = 1; i < textPayloads.Count; i++)
+            {
+                var text = textPayloads[i].Text;
+
+                // First payload after the initial marker has a prefix: ANY_CHAR + ETX (U+0003)
+                if (i == 1 && text?.Length >= 2 && text[1] == '\u0003')
+                    text = text[2..];
+
+                nameParts.Append(text);
+            }
+
+            cleanedName = nameParts.ToString();
+
+            // Check and clean HQ symbol at the very end
+            if (cleanedName.Length >= 1 && cleanedName[^1] == '\uE03C')
+            {
+                isHq = true;
+                cleanedName = cleanedName[..^1].TrimEnd();
+            }
+            else
+                cleanedName = cleanedName.TrimEnd();
+        }
+
+        // Search for the item
+        var item = ItemSheet.FirstOrDefault(i =>
+            i.Name.ToString().Equals(cleanedName, StringComparison.OrdinalIgnoreCase));
+
+        if (item.RowId > 0)
+        {
+            var itemPayloadResult = new ItemPayload(item.RowId, isHq);
+            return itemPayloadResult;
+        }
+
+        return null;
     }
-    else
-      Svc.Chat.PrintError($"{itemName}: Item ignored because it would cut the price by more than {Plugin.Configuration.MaxUndercutPercentage}%");
-  }
 
-  public static void PrintRetainerName(string name)
-  {
-    if (!Plugin.Configuration.ShowRetainerNames)
-      return;
-
-    var seString = new SeStringBuilder()
-        .AddText("Now Pinching items of retainer: ")
-        .AddUiForeground(name, 561)
-        .Build();
-    Svc.Chat.Print(seString);
-  }
-
-  public static void PrintNoPriceToSetError(string itemName)
-  {
-    if (!Plugin.Configuration.ShowErrorsInChat)
-      return;
-
-    var itemPayload = RawItemNameToItemPayload(itemName);
-    if (itemPayload != null)
+    public static void PrintAboveMaxCutError(string itemName)
     {
-      var seString = new SeStringBuilder()
-          .AddItemLink(itemPayload.ItemId, itemPayload.IsHQ)
-          .AddText($": No price to set, please set price manually")
-          .Build();
+        if (!Plugin.Configuration.ShowErrorsInChat)
+            return;
 
-      Svc.Chat.PrintError(seString);
+        var itemPayload = RawItemNameToItemPayload(itemName);
+
+        if (itemPayload != null)
+        {
+            var seString = new SeStringBuilder()
+                .AddItemLink(itemPayload.ItemId, itemPayload.IsHQ)
+                .AddText($": Item ignored because it would cut the price by more than {Plugin.Configuration.MaxUndercutPercentage}%")
+                .Build();
+
+            Svc.Chat.PrintError(seString);
+        }
+        else
+            Svc.Chat.PrintError($"{itemName}: Item ignored because it would cut the price by more than {Plugin.Configuration.MaxUndercutPercentage}%");
     }
-    else
-      Svc.Chat.PrintError($"{itemName}: No price to set, please set price manually");
-  }
 
-  public static void PrintUsingDefaultAmountWarning(string itemName, int amount)
-  {
-    if (!Plugin.Configuration.ShowErrorsInChat)
-      return;
-
-    var itemPayload = RawItemNameToItemPayload(itemName);
-    if (itemPayload != null)
+    public static void PrintRetainerName(string name)
     {
-      var seString = new SeStringBuilder()
-          .AddItemLink(itemPayload.ItemId, itemPayload.IsHQ)
-          .AddText($": Using default amount {amount}")
-          .Build();
+        if (!Plugin.Configuration.ShowRetainerNames)
+            return;
 
-      Svc.Chat.PrintError(seString);
+        var seString = new SeStringBuilder()
+            .AddText("Now Pinching items of retainer: ")
+            .AddUiForeground(name, 561)
+            .Build();
+        Svc.Chat.Print(seString);
     }
-    else
-      Svc.Chat.PrintError($"{itemName}: Using default amount {amount}");
-  }
+
+    public static void PrintNoPriceToSetError(string itemName)
+    {
+        if (!Plugin.Configuration.ShowErrorsInChat)
+            return;
+
+        var itemPayload = RawItemNameToItemPayload(itemName);
+        if (itemPayload != null)
+        {
+            var seString = new SeStringBuilder()
+                .AddItemLink(itemPayload.ItemId, itemPayload.IsHQ)
+                .AddText($": No price to set, please set price manually")
+                .Build();
+
+            Svc.Chat.PrintError(seString);
+        }
+        else
+            Svc.Chat.PrintError($"{itemName}: No price to set, please set price manually");
+    }
+
+    public static void PrintUsingDefaultAmountWarning(string itemName, int amount)
+    {
+        if (!Plugin.Configuration.ShowErrorsInChat)
+            return;
+
+        var itemPayload = RawItemNameToItemPayload(itemName);
+        if (itemPayload != null)
+        {
+            var seString = new SeStringBuilder()
+                .AddItemLink(itemPayload.ItemId, itemPayload.IsHQ)
+                .AddText($": Using default amount {amount}")
+                .Build();
+
+            Svc.Chat.PrintError(seString);
+        }
+        else
+            Svc.Chat.PrintError($"{itemName}: Using default amount {amount}");
+    }
 
     public static void PrintAllRetainersDisabled()
     {
@@ -198,7 +198,7 @@ public static class Communicator
             .Add(Plugin.ConfigLinkPayload)
             .AddUiForeground("/dagobert", 31) // Bright yellow color for better visibility
             .Build();
-        
+
         Svc.Chat.PrintError(seString);
     }
 }

@@ -1,5 +1,4 @@
-﻿using Dalamud.Bindings.ImGui;
-using ECommons.DalamudServices;
+﻿using ECommons.DalamudServices;
 using ECommons.EzIpcManager;
 using System;
 using System.Linq;
@@ -19,12 +18,12 @@ namespace Dagobert
         public static AutoRetainerIPC? Instance => _instance;
         public static event Action? RetainerProcessingCompleted;
 
-        #nullable disable
+#nullable disable
         [EzIPC] public readonly Func<bool> GetSuppressed;
         [EzIPC] public readonly Action<bool> SetSuppressed;
         [EzIPC] public readonly Func<bool> GetMultiModeEnabled;
         [EzIPC] public readonly Action<bool> SetMultiModeEnabled;
-        #nullable enable
+#nullable enable
 
         private static AutoRetainerIPC? EnsureInstance()
         {
